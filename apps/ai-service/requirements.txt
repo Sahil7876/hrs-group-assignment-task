@@ -4,4 +4,4 @@ uvicorn>=0.34.0
 httpx>=0.28.1
 opentelemetry-distro>=0.49b2
 opentelemetry-exporter-otlp>=1.28.2
-opentelemetry-instrumentation-fastapi>=0.49b2
+opentelemetry-instrumentation-fastapi>=0.67b1
