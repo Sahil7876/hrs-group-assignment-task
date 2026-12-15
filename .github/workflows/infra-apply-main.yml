@@ -41,7 +41,7 @@ jobs:
 
       - name: Configure AWS Credentials via OIDC (Main-Branch Apply Role)
         if: vars.AWS_OIDC_APPLY_ROLE_ARN != ''
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_OIDC_APPLY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
