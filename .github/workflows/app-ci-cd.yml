@@ -122,7 +122,7 @@ jobs:
           output-file: sbom-${{ matrix.service }}.spdx.json
 
       - name: Install Cosign for Keyless OIDC Signing
-        uses: sigstore/cosign-installer@v3.7.0
+        uses: sigstore/cosign-installer@v4.1.4
 
       - name: Configure AWS Credentials via OIDC (No Static Keys)
         if: github.event_name != 'pull_request' && vars.AWS_OIDC_ECR_ROLE_ARN != ''
