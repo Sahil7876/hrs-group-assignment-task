@@ -24,7 +24,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run Checkov Gate before Apply
         uses: bridgecrewio/checkov-action@v12
