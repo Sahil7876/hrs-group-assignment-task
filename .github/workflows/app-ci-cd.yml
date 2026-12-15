@@ -115,7 +115,7 @@ jobs:
           severity: "CRITICAL,HIGH"
 
       - name: Generate SBOM (Syft SPDX)
-        uses: anchore/sbom-action@v0.17.9
+        uses: anchore/sbom-action@v0.24.4
         with:
           image: hrs-${{ matrix.service }}:${{ steps.meta.outputs.version }}
           format: spdx-json
