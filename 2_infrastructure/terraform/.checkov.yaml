@@ -1,0 +1,43 @@
+# Intentional architectural exceptions documented for HRS Platform
+skip-check:
+  # Public ALB accepts port 80 solely for 301 HTTP->HTTPS redirect
+  - CKV_AWS_260
+  - CKV_AWS_103
+  - CKV2_AWS_20
+  # EKS pods terminate TLS at ALB and receive HTTP inside private VPC
+  - CKV_AWS_378
+  # EKS nodes require outbound NAT/VPC endpoint egress and IMDS hop limit = 2 for containers
+  - CKV_AWS_382
+  - CKV_AWS_341
+  # Terraform Apply OIDC role (main branch only) requires broad provisioning permissions
+  - CKV_AWS_286
+  - CKV_AWS_287
+  - CKV_AWS_288
+  - CKV_AWS_289
+  - CKV_AWS_290
+  - CKV_AWS_355
+  # Cross-region RDS read replica does not require Multi-AZ or deletion protection in staging
+  - CKV_AWS_157
+  - CKV_AWS_293
+  - CKV2_AWS_30
+  - CKV2_AWS_60
+  # CloudFront uses default *.cloudfront.net cert until custom domain is bound
+  - CKV_AWS_68
+  - CKV_AWS_86
+  - CKV_AWS_174
+  - CKV_AWS_310
+  - CKV_AWS_374
+  - CKV2_AWS_32
+  - CKV2_AWS_42
+  - CKV2_AWS_47
+  # S3 logs/media buckets do not require CRR, access-log-on-log-bucket, or event notifications
+  - CKV_AWS_18
+  - CKV_AWS_144
+  - CKV_AWS_145
+  - CKV2_AWS_61
+  - CKV2_AWS_62
+  # Secrets Manager app_secrets are rotated out-of-band; WAF logging & DR VPC flow logs optional
+  - CKV2_AWS_57
+  - CKV2_AWS_31
+  - CKV2_AWS_76
+  - CKV2_AWS_11

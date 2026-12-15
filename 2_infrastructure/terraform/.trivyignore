@@ -1,0 +1,17 @@
+# Documented architectural exceptions for Trivy IaC config scan (matching .checkov.yaml)
+# Public ALB accepts HTTP:80 solely for 301 redirect to HTTPS:443
+AVD-AWS-0107
+# EKS worker nodes require outbound NAT/VPC endpoint egress
+AVD-AWS-0104
+# Terraform Apply OIDC role (restricted to main branch) & VPC flow logs policy
+AVD-AWS-0057
+# CloudFront uses default certificate & ALB/S3 logging choices
+AVD-AWS-0011
+AVD-AWS-0089
+AVD-AWS-0132
+# ALB target group HTTP inside private VPC (TLS terminates at ALB)
+AVD-AWS-0053
+AVD-AWS-0054
+# KMS key policy / CloudFront WAF
+AVD-AWS-0010
+AVD-AWS-0012

@@ -1,0 +1,5 @@
+bucket         = "hrs-platform-tfstate-eu-central-1"
+key            = "prod/platform/terraform.tfstate"
+region         = "eu-central-1"
+dynamodb_table = "hrs-platform-tflock"
+encrypt        = true

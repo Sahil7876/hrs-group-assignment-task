@@ -1,0 +1,34 @@
+# Grafana Synthetic Monitoring External Checks for Public ALB Endpoints
+checks:
+  - job: "hrs-frontend-external"
+    target: "https://${ALB_DOMAIN}/health"
+    frequency: 60000 # 1 minute
+    timeout: 5000
+    probes: ["Frankfurt", "London", "Dublin"]
+    settings:
+      http:
+        method: GET
+        validStatusCodes: [200]
+        failIfBodyNotMatchesRegexp: ["\"status\":\"ok\""]
+
+  - job: "hrs-backend-api-external"
+    target: "https://${ALB_DOMAIN}/api/health"
+    frequency: 60000
+    timeout: 5000
+    probes: ["Frankfurt", "London", "Dublin"]
+    settings:
+      http:
+        method: GET
+        validStatusCodes: [200]
+        failIfBodyNotMatchesRegexp: ["backend-api"]
+
+  - job: "hrs-ai-service-external"
+    target: "https://${ALB_DOMAIN}/ai/health"
+    frequency: 60000
+    timeout: 8000
+    probes: ["Frankfurt", "London"]
+    settings:
+      http:
+        method: GET
+        validStatusCodes: [200]
+        failIfBodyNotMatchesRegexp: ["ai-service"]

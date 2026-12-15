@@ -1,0 +1,59 @@
+{
+  "name": "HRS Platform Multi-Tenant SLIs & SLOs",
+  "permissions": "PRIVATE",
+  "pages": [
+    {
+      "name": "Platform & Tenant Overview",
+      "widgets": [
+        {
+          "title": "Availability SLI (% 2xx/3xx Responses by Tenant)",
+          "visualization": { "id": "viz.billboard" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 1,
+                "query": "SELECT percentage(count(*), WHERE http.response.status_code < 500) AS 'Availability %' FROM Span WHERE span.kind = 'server' FACET tenant.id SINCE 1 hour ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "P95 Latency SLO (< 250ms) by Service & Tenant",
+          "visualization": { "id": "viz.line" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 1,
+                "query": "SELECT percentile(duration.ms, 95) FROM Span WHERE span.kind = 'server' FACET service.name, tenant.id TIMESERIES AUTO"
+              }
+            ]
+          }
+        },
+        {
+          "title": "EKS Container CPU Utilization by Tenant Namespace",
+          "visualization": { "id": "viz.bar" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 1,
+                "query": "SELECT average(k8s.container.cpu_utilized) FROM Metric FACET k8s.namespace.name SINCE 1 hour ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "HTTP Error Rate (5xx) by Tenant",
+          "visualization": { "id": "viz.line" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 1,
+                "query": "SELECT percentage(count(*), WHERE http.response.status_code >= 500) FROM Span WHERE span.kind = 'server' FACET tenant.id TIMESERIES AUTO"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

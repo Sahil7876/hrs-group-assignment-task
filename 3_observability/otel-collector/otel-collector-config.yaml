@@ -1,0 +1,70 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+
+  k8sattributes:
+    auth_type: serviceAccount
+    extract:
+      metadata:
+        - k8s.namespace.name
+        - k8s.pod.name
+        - k8s.deployment.name
+      labels:
+        - tag_name: tenant.id
+          key: hrs.io/tenant
+          from: namespace
+
+  batch:
+    timeout: 5s
+    send_batch_size: 1024
+
+  # Tail-based sampling: keep 100% of errors/slow traces, 20% of healthy traces
+  tail_sampling:
+    decision_wait: 10s
+    policies:
+      - name: errors-policy
+        type: status_code
+        status_code: { status_codes: [ERROR] }
+      - name: slow-traces
+        type: latency
+        latency: { threshold_ms: 500 }
+      - name: probabilistic-healthy
+        type: probabilistic
+        probabilistic: { sampling_percentage: 20 }
+
+exporters:
+  # Primary APM & SLI/SLO backend: New Relic OTLP (EU region)
+  otlp/newrelic:
+    endpoint: https://otlp.eu01.nr-data.net:4317
+    headers:
+      api-key: "${NEW_RELIC_LICENSE_KEY}"
+
+  # Secondary OTLP backend: Grafana Cloud
+  otlphttp/grafana:
+    endpoint: https://otlp-gateway-prod-eu-west-0.grafana.net/otlp
+    headers:
+      Authorization: "Basic ${GRAFANA_CLOUD_OTLP_TOKEN}"
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes, tail_sampling, batch]
+      exporters: [otlp/newrelic, otlphttp/grafana]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes, batch]
+      exporters: [otlp/newrelic, otlphttp/grafana]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes, batch]
+      exporters: [otlp/newrelic, otlphttp/grafana]

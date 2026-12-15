@@ -1,0 +1,108 @@
+name: "Infra Security Scan & Terraform Plan"
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "2_infrastructure/**"
+      - ".github/workflows/infra-*"
+  push:
+    branches: [dev]
+    paths:
+      - "2_infrastructure/**"
+
+permissions:
+  id-token: write   # Required for AWS OIDC federation (no static keys)
+  contents: read
+  pull-requests: write
+  security-events: write
+
+env:
+  TF_WORKING_DIR: "2_infrastructure/terraform"
+  AWS_REGION: "eu-central-1"
+
+jobs:
+  security-scans:
+    name: "Static Security Scans (Checkov, Trivy, Semgrep)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Checkov IaC Scan
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: ${{ env.TF_WORKING_DIR }}
+          framework: terraform
+          config_file: 2_infrastructure/terraform/.checkov.yaml
+          output_format: cli,sarif
+          output_file_path: console,checkov-results.sarif
+          soft_fail: false
+
+      - name: Upload Checkov SARIF to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: checkov-results.sarif
+          category: checkov
+
+      - name: Run Trivy IaC Misconfiguration Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: "config"
+          scan-ref: ${{ env.TF_WORKING_DIR }}
+          trivyignores: ".trivyignore"
+          format: "sarif"
+          output: "trivy-iac-results.sarif"
+          severity: "CRITICAL,HIGH"
+          exit-code: "0"
+
+      - name: Upload Trivy IaC SARIF to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-iac-results.sarif
+          category: trivy-iac
+
+      - name: Run Semgrep IaC & Secrets Scan
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src" returntocorp/semgrep:1.95.0 \
+            semgrep --config p/terraform --config p/kubernetes --config p/secrets --error /src
+
+  terraform-plan:
+    name: "Terraform Format, Validate & Plan (OIDC)"
+    needs: security-scans
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Terraform Format Check
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init & Validate (Offline)
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      - name: Configure AWS Credentials via OIDC (Read-Only Plan Role)
+        if: vars.AWS_OIDC_PLAN_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_OIDC_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: "gha-tf-plan-${{ github.run_id }}"
+
+      - name: Terraform Plan
+        if: vars.AWS_OIDC_PLAN_ROLE_ARN != ''
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: |
+          terraform init
+          terraform plan -no-color -out=tfplan

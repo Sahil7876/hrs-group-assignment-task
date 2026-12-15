@@ -1,0 +1,20 @@
+{
+  "name": "hrs-backend-api",
+  "version": "1.0.0",
+  "description": "HRS Platform Backend API (/api)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --require ./src/tracing.js src/server.js",
+    "test": "node --test test/server.test.js"
+  },
+  "dependencies": {
+    "@opentelemetry/auto-instrumentations-node": "^0.84.1",
+    "@opentelemetry/exporter-metrics-otlp-grpc": "^0.302.0",
+    "@opentelemetry/exporter-trace-otlp-grpc": "^0.302.0",
+    "@opentelemetry/resources": "^3.1.2",
+    "@opentelemetry/sdk-metrics": "^3.1.2",
+    "@opentelemetry/sdk-node": "^0.302.0",
+    "@opentelemetry/semantic-conventions": "^1.27.0",
+    "express": "^4.21.1"
+  }
+}

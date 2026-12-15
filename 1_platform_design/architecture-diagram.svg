@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820" width="1280" height="820" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <filter id="shadow" x="-2%" y="-2%" width="104%" height="104%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="820" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <rect x="20" y="16" width="1240" height="54" rx="8" fill="#0f172a"/>
+  <text x="40" y="48" fill="#ffffff" font-size="20" font-weight="bold">HRS Group Multi-Tenant Platform Architecture (AWS eu-central-1 + eu-west-1 DR)</text>
+  <text x="970" y="48" fill="#94a3b8" font-size="13">20+ to 50+ Teams | OIDC | EKS | ArgoCD | OTel</text>
+
+  <!-- Edge / Public Layer -->
+  <rect x="20" y="88" width="1240" height="110" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="36" y="110" fill="#1d4ed8" font-size="13" font-weight="bold">PUBLIC EDGE &amp; INGRESS (Only ALB &amp; CloudFront are Public)</text>
+
+  <rect x="40" y="124" width="160" height="58" rx="6" fill="#ffffff" stroke="#3b82f6" filter="url(#shadow)"/>
+  <text x="120" y="149" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="bold">Users &amp; Clients</text>
+  <text x="120" y="168" text-anchor="middle" fill="#64748b" font-size="11">HTTPS / TLS 1.3</text>
+
+  <rect x="250" y="124" width="200" height="58" rx="6" fill="#ffffff" stroke="#8b5cf6" filter="url(#shadow)"/>
+  <text x="350" y="149" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="bold">CloudFront CDN</text>
+  <text x="350" y="168" text-anchor="middle" fill="#64748b" font-size="11">Static Assets + Images (OAC)</text>
+
+  <rect x="500" y="124" width="160" height="58" rx="6" fill="#ffffff" stroke="#8b5cf6" filter="url(#shadow)"/>
+  <text x="580" y="149" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="bold">Private S3 Bucket</text>
+  <text x="580" y="168" text-anchor="middle" fill="#64748b" font-size="11">KMS Encrypted + Versioning</text>
+
+  <rect x="720" y="124" width="180" height="58" rx="6" fill="#fef2f2" stroke="#ef4444" filter="url(#shadow)"/>
+  <text x="810" y="149" text-anchor="middle" fill="#991b1b" font-size="13" font-weight="bold">AWS WAFv2</text>
+  <text x="810" y="168" text-anchor="middle" fill="#7f1d1d" font-size="11">OWASP + Rate Limiting</text>
+
+  <rect x="940" y="124" width="290" height="58" rx="6" fill="#ffffff" stroke="#2563eb" filter="url(#shadow)"/>
+  <text x="1085" y="146" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="bold">Application Load Balancer (Public)</text>
+  <text x="1085" y="166" text-anchor="middle" fill="#475569" font-size="11">/api/* -&gt; Backend | /ai/* -&gt; AI | /* -&gt; Frontend</text>
+
+  <line x1="200" y1="153" x2="250" y2="153" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="450" y1="153" x2="500" y2="153" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="200" y1="138" x2="720" y2="138" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="900" y1="153" x2="940" y2="153" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Private VPC -->
+  <rect x="20" y="216" width="840" height="420" rx="8" fill="#f0fdf4" stroke="#4ade80" stroke-width="1.5"/>
+  <text x="36" y="238" fill="#166534" font-size="13" font-weight="bold">PRIVATE VPC SUBNETS (eu-central-1 | No Public IPs on Nodes or DB)</text>
+
+  <!-- EKS Cluster Box -->
+  <rect x="40" y="254" width="530" height="364" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="56" y="276" fill="#15803d" font-size="14" font-weight="bold">Amazon EKS Cluster (Multi-Tenant + Karpenter Autoscaling)</text>
+
+  <!-- Tenant Namespaces -->
+  <rect x="56" y="292" width="240" height="120" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="176" y="312" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="bold">Tenant Namespaces (20 -&gt; 50+ Teams)</text>
+  <rect x="68" y="322" width="102" height="36" rx="4" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="119" y="344" text-anchor="middle" fill="#1e3a8a" font-size="11">team-alpha</text>
+  <rect x="182" y="322" width="102" height="36" rx="4" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="233" y="344" text-anchor="middle" fill="#1e3a8a" font-size="11">team-beta</text>
+  <text x="176" y="378" text-anchor="middle" fill="#475569" font-size="10">NetworkPolicy + ResourceQuota + RBAC</text>
+  <text x="176" y="394" text-anchor="middle" fill="#475569" font-size="10">IRSA / Pod Identity (Least Privilege)</text>
+
+  <!-- Core Workloads -->
+  <rect x="312" y="292" width="242" height="120" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="433" y="312" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="bold">Workload Node Pools (Right-Sized)</text>
+  <rect x="324" y="322" width="218" height="24" rx="4" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="433" y="338" text-anchor="middle" fill="#78350f" font-size="10">/api Backend: c6i.large (CPU-Optimized)</text>
+  <rect x="324" y="352" width="218" height="24" rx="4" fill="#fce7f3" stroke="#ec4899"/>
+  <text x="433" y="368" text-anchor="middle" fill="#831843" font-size="10">/ai Inference: c6i.xlarge / g5.xlarge</text>
+  <rect x="324" y="382" width="218" height="24" rx="4" fill="#e0e7ff" stroke="#6366f1"/>
+  <text x="433" y="398" text-anchor="middle" fill="#312e81" font-size="10">/ Frontend &amp; Platform: m6i.large</text>
+
+  <!-- GitOps & Observability in EKS -->
+  <rect x="56" y="426" width="240" height="84" rx="6" fill="#fff7ed" stroke="#fb923c"/>
+  <text x="176" y="446" text-anchor="middle" fill="#9a3412" font-size="12" font-weight="bold">ArgoCD + Helm (GitOps)</text>
+  <text x="176" y="466" text-anchor="middle" fill="#7c2d12" font-size="10">ApplicationSet (Staging -&gt; Prod Parity)</text>
+  <text x="176" y="484" text-anchor="middle" fill="#7c2d12" font-size="10">Atomic Rollback + SemVer Image Tags</text>
+
+  <rect x="312" y="426" width="242" height="84" rx="6" fill="#ecfeff" stroke="#06b6d4"/>
+  <text x="433" y="446" text-anchor="middle" fill="#155e75" font-size="12" font-weight="bold">In-Cluster Telemetry Agents</text>
+  <text x="433" y="466" text-anchor="middle" fill="#164e63" font-size="10">OTel Collector (OTLP Traces/Metrics)</text>
+  <text x="433" y="484" text-anchor="middle" fill="#164e63" font-size="10">Grafana Alloy + Loki DaemonSet</text>
+
+  <rect x="56" y="524" width="498" height="76" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="305" y="546" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="bold">Secrets &amp; Configuration (Zero Hardcoded Credentials)</text>
+  <text x="305" y="566" text-anchor="middle" fill="#334155" font-size="11">AWS Secrets Manager (RDS/API Keys) + SSM Parameter Store + KMS</text>
+  <text x="305" y="584" text-anchor="middle" fill="#475569" font-size="10">External Secrets Operator / CSI Driver syncs secrets into tenant namespaces</text>
+
+  <!-- RDS Multi-Region -->
+  <rect x="590" y="254" width="250" height="190" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="715" y="278" text-anchor="middle" fill="#0369a1" font-size="13" font-weight="bold">Amazon RDS PostgreSQL</text>
+  <rect x="606" y="292" width="218" height="44" rx="4" fill="#e0f2fe" stroke="#38bdf8"/>
+  <text x="715" y="311" text-anchor="middle" fill="#0c4a6e" font-size="11" font-weight="bold">Primary + Standby (Multi-AZ)</text>
+  <text x="715" y="327" text-anchor="middle" fill="#0369a1" font-size="10">eu-central-1 | 14-Day Backup Retention</text>
+  <rect x="606" y="356" width="218" height="44" rx="4" fill="#f0f9ff" stroke="#7dd3fc"/>
+  <text x="715" y="375" text-anchor="middle" fill="#0c4a6e" font-size="11" font-weight="bold">Cross-Region Read Replica</text>
+  <text x="715" y="391" text-anchor="middle" fill="#0369a1" font-size="10">eu-west-1 | DR &amp; Read Scaling</text>
+  <text x="715" y="426" text-anchor="middle" fill="#475569" font-size="10">Managed Password in Secrets Manager</text>
+  <line x1="715" y1="336" x2="715" y2="356" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ECR & Artifacts -->
+  <rect x="590" y="464" width="250" height="154" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="715" y="488" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="bold">Amazon ECR &amp; S3 Artifacts</text>
+  <text x="715" y="514" text-anchor="middle" fill="#334155" font-size="11">Immutable SemVer Tags (v1.2.3)</text>
+  <text x="715" y="536" text-anchor="middle" fill="#334155" font-size="11">Trivy Vulnerability Gate</text>
+  <text x="715" y="558" text-anchor="middle" fill="#334155" font-size="11">VPC Endpoints (Private Pull)</text>
+  <text x="715" y="580" text-anchor="middle" fill="#334155" font-size="11">S3 Terraform State + KMS</text>
+
+  <!-- ALB to EKS arrow -->
+  <line x1="1085" y1="182" x2="570" y2="320" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Right Column: CI/CD & Observability -->
+  <rect x="880" y="216" width="380" height="200" rx="8" fill="#faf5ff" stroke="#c084fc" stroke-width="1.5"/>
+  <text x="896" y="238" fill="#6b21a8" font-size="13" font-weight="bold">CI/CD &amp; SECURITY (GitHub Actions + OIDC)</text>
+  <text x="896" y="264" fill="#1e293b" font-size="11">1. Branching: dev -&gt; PR -&gt; main (No Direct Push)</text>
+  <text x="896" y="286" fill="#1e293b" font-size="11">2. PR Gates: Checkov, Trivy, Semgrep, Dependabot</text>
+  <text x="896" y="308" fill="#1e293b" font-size="11">3. App CI: Unit Tests -&gt; Multi-Stage Docker -&gt; Trivy</text>
+  <text x="896" y="330" fill="#1e293b" font-size="11">4. Auth: AWS OIDC Roles (Zero Access Keys)</text>
+  <text x="896" y="352" fill="#1e293b" font-size="11">5. CD: Staging (Prod-Parity) -&gt; Smoke -&gt; Prod</text>
+  <text x="896" y="374" fill="#1e293b" font-size="11">6. Rollback: Helm --atomic &amp; ArgoCD History</text>
+
+  <rect x="880" y="432" width="380" height="204" rx="8" fill="#fffbeb" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="896" y="454" fill="#92400e" font-size="13" font-weight="bold">OBSERVABILITY &amp; ALERTING</text>
+  <text x="896" y="480" fill="#1e293b" font-size="11">• New Relic (OTLP Traces, Metrics, Tenant SLIs)</text>
+  <text x="896" y="502" fill="#1e293b" font-size="11">• Grafana Cloud (Alloy, Loki Logs, Prometheus)</text>
+  <text x="896" y="524" fill="#1e293b" font-size="11">• Grafana Synthetic Checks (/api, /ai, /)</text>
+  <text x="896" y="546" fill="#1e293b" font-size="11">• CloudWatch Alarms: [EC2-backend-high-cpu]</text>
+  <text x="896" y="568" fill="#1e293b" font-size="11">• Anti-Flapping: 3x1m periods (ignore 2m spikes)</text>
+  <text x="896" y="590" fill="#1e293b" font-size="11">• EventBridge -&gt; Slack / Microsoft Teams Alerts</text>
+
+  <!-- Footer -->
+  <rect x="20" y="654" width="1240" height="146" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="36" y="680" fill="#0f172a" font-size="14" font-weight="bold">Multi-Tenancy &amp; Scaling Summary (20 -&gt; 50+ Teams / 250+ -&gt; 600+ Engineers)</text>
+  <text x="36" y="706" fill="#334155" font-size="12">• Isolation: Dedicated K8s Namespace per team, default-deny NetworkPolicies, ResourceQuota/LimitRange, RBAC, IRSA, and tenant-tagged OTel telemetry.</text>
+  <text x="36" y="728" fill="#334155" font-size="12">• Scalability: Karpenter provisions right-sized EC2 nodes (c6i/m6i/g5 + Spot) in seconds; ArgoCD ApplicationSet onboards new teams declaratively via Git PR.</text>
+  <text x="36" y="750" fill="#334155" font-size="12">• Security: Zero static AWS keys (OIDC only), private subnets for all compute &amp; DB, WAFv2 on ALB, Secrets Manager + SSM + KMS encryption everywhere.</text>
+  <text x="36" y="772" fill="#334155" font-size="12">• Cost Optimization: Graviton/Spot for non-prod &amp; stateless workers, Karpenter bin-packing, S3 Intelligent-Tiering, VPC Gateway Endpoints (zero NAT cost for S3/ECR).</text>
+</svg>

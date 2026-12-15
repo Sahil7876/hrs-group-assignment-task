@@ -1,0 +1,137 @@
+# Grafana Alloy DaemonSet: runs on every EKS Node / VM to ship logs (Loki) & node metrics
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: grafana-alloy
+  namespace: observability
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: grafana-alloy-read
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "namespaces", "nodes", "nodes/metrics"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: grafana-alloy-read
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: grafana-alloy-read
+subjects:
+  - kind: ServiceAccount
+    name: grafana-alloy
+    namespace: observability
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alloy-config
+  namespace: observability
+data:
+  config.alloy: |
+    discovery.kubernetes "pods" {
+      role = "pod"
+      attach_metadata {
+        namespace = true
+      }
+    }
+
+    discovery.relabel "pod_logs" {
+      targets = discovery.kubernetes.pods.targets
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace_label_hrs_io_tenant"]
+        target_label  = "tenant"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+    }
+
+    loki.source.kubernetes "pods" {
+      targets    = discovery.relabel.pod_logs.output
+      forward_to = [loki.write.grafana_cloud.receiver]
+    }
+
+    prometheus.exporter.unix "node_metrics" {}
+
+    prometheus.scrape "node_metrics" {
+      targets    = prometheus.exporter.unix.node_metrics.targets
+      forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+    }
+
+    loki.write "grafana_cloud" {
+      endpoint {
+        url = "https://logs-prod-012.grafana.net/loki/api/v1/push"
+        basic_auth {
+          username = sys.env("GRAFANA_LOKI_USER")
+          password = sys.env("GRAFANA_CLOUD_API_KEY")
+        }
+      }
+    }
+
+    prometheus.remote_write "grafana_cloud" {
+      endpoint {
+        url = "https://prometheus-prod-13-prod-eu-west-0.grafana.net/api/prom/push"
+        basic_auth {
+          username = sys.env("GRAFANA_PROM_USER")
+          password = sys.env("GRAFANA_CLOUD_API_KEY")
+        }
+      }
+    }
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: grafana-alloy
+  namespace: observability
+spec:
+  selector:
+    matchLabels:
+      app: grafana-alloy
+  template:
+    metadata:
+      labels:
+        app: grafana-alloy
+    spec:
+      serviceAccountName: grafana-alloy
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: alloy
+          image: grafana/alloy:v1.5.1
+          args: ["run", "/etc/alloy/config.alloy"]
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          envFrom:
+            - secretRef:
+                name: grafana-cloud-credentials
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alloy
+            - name: varlog
+              mountPath: /var/log
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: grafana-alloy-config
+        - name: varlog
+          hostPath:
+            path: /var/log

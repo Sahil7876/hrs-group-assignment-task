@@ -1,0 +1,53 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: hrs-platform-tenants
+  namespace: argocd
+spec:
+  generators:
+    - matrix:
+        generators:
+          - list:
+              elements:
+                - tenant: team-alpha
+                - tenant: team-beta
+                - tenant: team-gamma
+                - tenant: team-delta
+                - tenant: team-ai
+                - tenant: team-payments
+          - list:
+              elements:
+                - env: staging
+                  valuesFile: values-staging.yaml
+                - env: prod
+                  valuesFile: values-prod.yaml
+  template:
+    metadata:
+      name: "{{tenant}}-{{env}}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/Sahil7876/hrs-group-assignment-task.git
+        targetRevision: main
+        path: 2_infrastructure/helm/hrs-platform
+        helm:
+          valueFiles:
+            - "{{valuesFile}}"
+          parameters:
+            - name: global.tenantId
+              value: "{{tenant}}"
+            - name: global.environment
+              value: "{{env}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{tenant}}-{{env}}"
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - PruneLast=true
+        retry:
+          limit: 3
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
