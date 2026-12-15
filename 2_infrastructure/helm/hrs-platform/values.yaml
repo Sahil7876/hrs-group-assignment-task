@@ -1,0 +1,63 @@
+global:
+  imageRegistry: "<ACCOUNT_ID>.dkr.ecr.eu-central-1.amazonaws.com"
+  imageTag: "v1.0.0"
+  environment: "prod"
+  tenantId: "team-alpha" # Overridden dynamically per tenant by ArgoCD ApplicationSet
+  irsaRoleArn: ""
+  otelEndpoint: "http://otel-collector.observability.svc.cluster.local:4317"
+
+externalSecrets:
+  enabled: true
+
+ingress:
+  wafAclArn: ""
+  certificateArn: ""
+
+services:
+  frontend:
+    enabled: true
+    repository: "hrs-frontend"
+    port: 8080
+    healthPath: "/health"
+    replicas: 2
+    nodeSelector:
+      workload: platform
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 256Mi
+
+  backend:
+    enabled: true
+    repository: "hrs-backend"
+    port: 8081
+    healthPath: "/api/health"
+    replicas: 3
+    nodeSelector:
+      workload: backend-api
+    resources:
+      requests:
+        cpu: 250m
+        memory: 256Mi
+      limits:
+        cpu: 1000m
+        memory: 512Mi
+
+  aiService:
+    enabled: true
+    repository: "hrs-ai-service"
+    port: 8082
+    healthPath: "/ai/health"
+    replicas: 2
+    nodeSelector:
+      workload: ai-inference
+    resources:
+      requests:
+        cpu: 500m
+        memory: 512Mi
+      limits:
+        cpu: 2000m
+        memory: 2Gi

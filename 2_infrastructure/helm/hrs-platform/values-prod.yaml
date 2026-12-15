@@ -1,0 +1,10 @@
+global:
+  environment: "prod"
+
+services:
+  frontend:
+    replicas: 3
+  backend:
+    replicas: 4
+  aiService:
+    replicas: 3

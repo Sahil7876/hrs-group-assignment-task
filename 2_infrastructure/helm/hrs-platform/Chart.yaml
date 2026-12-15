@@ -1,0 +1,6 @@
+apiVersion: v2
+name: hrs-platform
+description: Multi-tenant HRS Platform chart (Frontend, Backend API, AI Service)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

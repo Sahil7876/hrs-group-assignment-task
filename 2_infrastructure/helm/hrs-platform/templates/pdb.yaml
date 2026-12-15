@@ -1,0 +1,17 @@
+{{- range $name, $svc := dict "frontend" .Values.services.frontend "backend" .Values.services.backend "ai-service" .Values.services.aiService }}
+{{- if $svc.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}-pdb
+  labels:
+    app: {{ $name }}
+    tenant: {{ $.Values.global.tenantId }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: {{ $name }}
+{{- end }}
+{{- end }}
