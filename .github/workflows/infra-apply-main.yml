@@ -1,0 +1,55 @@
+name: "Infra Apply (Main Branch OIDC)"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "2_infrastructure/terraform/**"
+
+permissions:
+  id-token: write   # OIDC token scoped strictly to refs/heads/main
+  contents: read
+
+env:
+  TF_WORKING_DIR: "2_infrastructure/terraform"
+  AWS_REGION: "eu-central-1"
+
+jobs:
+  apply:
+    name: "Terraform Apply on Main"
+    runs-on: ubuntu-latest
+    environment: production-infra
+    concurrency:
+      group: terraform-main-apply
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Checkov Gate before Apply
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: ${{ env.TF_WORKING_DIR }}
+          framework: terraform
+          config_file: 2_infrastructure/terraform/.checkov.yaml
+          soft_fail: false
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Configure AWS Credentials via OIDC (Main-Branch Apply Role)
+        if: vars.AWS_OIDC_APPLY_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_OIDC_APPLY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: "gha-tf-apply-${{ github.run_id }}"
+
+      - name: Terraform Init & Apply
+        if: vars.AWS_OIDC_APPLY_ROLE_ARN != ''
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: |
+          terraform init
+          terraform apply -auto-approve -input=false

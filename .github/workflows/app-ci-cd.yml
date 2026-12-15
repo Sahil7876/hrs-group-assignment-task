@@ -1,0 +1,182 @@
+name: "App CI/CD (Test, SAST, Trivy, Syft SBOM, Cosign, OIDC ECR, GitOps)"
+
+on:
+  pull_request:
+    branches: [main, dev]
+    paths:
+      - "apps/**"
+      - "2_infrastructure/helm/**"
+      - ".github/workflows/app-ci-cd.yml"
+  push:
+    branches: [dev, main]
+    tags:
+      - "v*.*.*"
+    paths:
+      - "apps/**"
+      - "2_infrastructure/helm/**"
+
+permissions:
+  id-token: write   # OIDC for AWS ECR & Cosign keyless signing
+  contents: read
+  security-events: write
+
+env:
+  AWS_REGION: "eu-central-1"
+
+jobs:
+  test-and-sast:
+    name: "Unit Tests & SAST (Semgrep)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Test Backend API
+        working-directory: apps/backend
+        run: |
+          npm ci
+          npm test
+
+      - name: Test Frontend
+        working-directory: apps/frontend
+        run: |
+          npm ci
+          npm test
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test AI Service
+        working-directory: apps/ai-service
+        run: |
+          pip install -r requirements.txt pytest
+          pytest -v
+
+      - name: Semgrep SAST Scan
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src" returntocorp/semgrep:1.95.0 \
+            semgrep --config p/javascript --config p/python --config p/docker --config p/secrets --error /src/apps
+
+  build-scan-sign-push:
+    name: "Build, Trivy, Syft SBOM, Cosign & ECR Push (${{ matrix.service }})"
+    needs: test-and-sast
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [backend, ai-service, frontend]
+    outputs:
+      image_tag: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute Immutable Semantic Version Tag
+        id: meta
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+          else
+            LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.1.0")
+            SHORT_SHA=$(git rev-parse --short HEAD)
+            VERSION="${LATEST_TAG}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}-${SHORT_SHA}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Lightweight Multi-Stage Image
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/${{ matrix.service }}
+          push: false
+          load: true
+          tags: hrs-${{ matrix.service }}:${{ steps.meta.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan Image with Trivy (Fail on CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: hrs-${{ matrix.service }}:${{ steps.meta.outputs.version }}
+          format: "table"
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          severity: "CRITICAL,HIGH"
+
+      - name: Generate SBOM (Syft SPDX)
+        uses: anchore/sbom-action@v0.17.9
+        with:
+          image: hrs-${{ matrix.service }}:${{ steps.meta.outputs.version }}
+          format: spdx-json
+          output-file: sbom-${{ matrix.service }}.spdx.json
+
+      - name: Install Cosign for Keyless OIDC Signing
+        uses: sigstore/cosign-installer@v3.7.0
+
+      - name: Configure AWS Credentials via OIDC (No Static Keys)
+        if: github.event_name != 'pull_request' && vars.AWS_OIDC_ECR_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_OIDC_ECR_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: "gha-ecr-${{ matrix.service }}-${{ github.run_id }}"
+
+      - name: Login to Amazon ECR
+        if: github.event_name != 'pull_request' && vars.AWS_OIDC_ECR_ROLE_ARN != ''
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+        with:
+          mask-password: "true"
+
+      - name: Tag, Push & Cosign-Sign ECR Image
+        if: github.event_name != 'pull_request' && vars.AWS_OIDC_ECR_ROLE_ARN != ''
+        run: |
+          REGISTRY="${{ steps.ecr.outputs.registry }}"
+          IMAGE="${REGISTRY}/hrs-${{ matrix.service }}:${{ steps.meta.outputs.version }}"
+          docker tag "hrs-${{ matrix.service }}:${{ steps.meta.outputs.version }}" "${IMAGE}"
+          docker push "${IMAGE}"
+          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}")
+          cosign sign --yes "${DIGEST}"
+
+  deploy-staging:
+    name: "Deploy to Staging (Private EKS via Self-Hosted Runner / GitOps)"
+    needs: build-scan-sign-push
+    if: github.event_name != 'pull_request' && vars.STAGING_ALB_URL != ''
+    # Private EKS clusters are accessed via in-VPC ARC self-hosted runners or ArgoCD GitOps sync
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Staging Smoke Tests against ALB Endpoints
+        run: |
+          set -euo pipefail
+          curl -sf "${{ vars.STAGING_ALB_URL }}/health" | grep -q '"status":"ok"'
+          curl -sf "${{ vars.STAGING_ALB_URL }}/api/health" | grep -q '"service":"backend-api"'
+          curl -sf "${{ vars.STAGING_ALB_URL }}/ai/health" | grep -q '"service":"ai-service"'
+
+  deploy-production:
+    name: "Promote to Production (Manual Approval + ArgoCD Sync)"
+    needs: [build-scan-sign-push, deploy-staging]
+    if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && vars.PROD_ALB_URL != ''
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Verify Production Health Post-ArgoCD Sync
+        run: |
+          set -euo pipefail
+          curl -sf "${{ vars.PROD_ALB_URL }}/health" | grep -q '"status":"ok"'
+          curl -sf "${{ vars.PROD_ALB_URL }}/api/health" | grep -q '"service":"backend-api"'
+          curl -sf "${{ vars.PROD_ALB_URL }}/ai/health" | grep -q '"service":"ai-service"'
