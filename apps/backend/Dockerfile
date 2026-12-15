@@ -1,11 +1,11 @@
 # Stage 1: Install production dependencies
-FROM node:22-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev --ignore-scripts
 
 # Stage 2: Hardened minimal runtime image (patched Alpine, npm/yarn stripped, non-root UID 10001)
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 RUN apk upgrade --no-cache && \
